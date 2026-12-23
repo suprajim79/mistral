@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2F6FED">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Stock et Parc PL - Airvault</title>
+<style>
+:root{--blue:#2F6FED;--blue-d:#2559c4;--ink:#1d2433;--mute:#667085;--line:#d9dee8;--bg:#f2f4f9;--card:#fff;--ok:#157f3b;--wa:#fff0d6;--wa-b:#e0a100;--ko:#fde7e5;--ko-b:#d92d20}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;overscroll-behavior:none}
+body.lock{overflow:hidden}
+header{background:var(--blue);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;display:flex;align-items:center;gap:10px}
+header img{width:40px;height:40px;border-radius:9px;background:#fff;flex:none}
+header .t{flex:1;min-width:0}
+header h1{font-size:17px;margin:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#kpi{font-size:12.5px;opacity:.92;margin-top:1px}
+header button{background:rgba(255,255,255,.16);border:0;color:#fff;width:40px;height:40px;border-radius:10px;font-size:20px}
+#banner{background:var(--ko);color:#8a1c14;padding:10px 14px;font-size:14px;display:none}
+#banner button{margin-left:8px;border:1px solid #8a1c14;background:none;color:#8a1c14;border-radius:8px;padding:4px 10px;font:inherit}
+main{flex:1;overflow-y:auto;padding:10px 12px 96px;-webkit-overflow-scrolling:touch}
+.bar{display:flex;gap:8px;margin-bottom:10px}
+.bar input,.bar select{flex:1;min-width:0}
+input,select,textarea{font:inherit;color:inherit;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--blue);outline-offset:-1px;border-color:var(--blue)}
+.dirbtn{flex:none;width:46px;border:1px solid var(--line);background:#fff;border-radius:10px;font-size:18px;color:var(--blue)}
+.card{background:var(--card);border-radius:12px;padding:11px 13px;margin-bottom:8px;border-left:5px solid var(--ok);box-shadow:0 1px 2px rgba(16,24,40,.07);cursor:pointer}
+.card.l1{background:var(--wa);border-left-color:var(--wa-b)}
+.card.l2{background:var(--ko);border-left-color:var(--ko-b)}
+.card:active{filter:brightness(.97)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.row b{font-size:16px;overflow-wrap:anywhere}
+.qty{font-size:20px;font-weight:700;white-space:nowrap}
+.qty small{font-size:12.5px;font-weight:500;color:var(--mute)}
+.sub{color:var(--ink);margin-top:2px;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.chip{font-size:12.5px;background:rgba(47,111,237,.1);color:var(--blue-d);border-radius:20px;padding:2px 9px}
+.badge{display:inline-block;font-size:12.5px;font-weight:600;border-radius:6px;padding:1px 8px;margin-top:6px}
+.b0{color:var(--ok);background:#e3f5e9}.b1{color:#8a5a00;background:#ffe2a8}.b2{color:#a3190f;background:#ffc9c4}
+.mute{color:var(--mute);font-size:14px}
+.empty{text-align:center;color:var(--mute);padding:36px 10px}
+.in{color:var(--ok)}.out{color:var(--ko-b)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;border:0;background:none;padding:8px 2px 7px;font:inherit;font-size:12px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+nav button.on{color:var(--blue);font-weight:700}
+nav button.on::before{content:"";position:absolute;top:0;left:22%;right:22%;height:3px;background:var(--blue);border-radius:0 0 3px 3px}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav i{position:absolute;top:3px;left:calc(50% + 8px);background:var(--ko-b);color:#fff;font:700 10.5px/1 system-ui;font-style:normal;border-radius:9px;padding:2px 5px;min-width:16px;text-align:center}
+#fab{position:fixed;right:16px;bottom:calc(66px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:28px;border:0;background:var(--blue);color:#fff;font-size:30px;line-height:1;box-shadow:0 4px 12px rgba(47,111,237,.45);z-index:6}
+#overlay{position:fixed;inset:0;background:rgba(16,24,40,.45);display:none;align-items:flex-end;z-index:20}
+#overlay.on{display:flex}
+#sheet{background:#fff;width:100%;max-height:92%;overflow-y:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){#sheet{animation:none}}
+#sheet h2{margin:0 0 2px;font-size:19px}
+.lbl{display:block;font-size:13.5px;color:var(--mute);margin:12px 0 4px}
+.lbl em{font-style:normal;color:var(--ko-b)}
+.hint{font-size:12.5px;color:var(--mute);margin-top:3px}
+.f2{display:flex;gap:8px}.f2>*{flex:1}
+.addwrap{display:flex;gap:6px}.addwrap button{flex:none;width:46px;border:1px solid var(--line);background:#fff;border-radius:10px;font-size:22px;color:var(--blue)}
+.err{color:var(--ko-b);font-size:14px;margin-top:10px;min-height:1em}
+.actions{display:flex;gap:10px;margin-top:14px}
+.actions button,.big{flex:1;padding:13px;border-radius:11px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:600;color:var(--ink)}
+.actions .primary,.big.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.actions .danger,.big.danger{color:var(--ko-b);border-color:#f2b8b3}
+.big{display:block;width:100%;margin-top:10px;text-align:left;padding:15px}
+.big small{display:block;font-weight:400;color:var(--mute);margin-top:2px}
+.big.primary small{color:#dbe6ff}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:12px 0;font-size:15px}.kv dt{color:var(--mute)}.kv dd{margin:0;overflow-wrap:anywhere}
+.sec{font-weight:700;margin:18px 0 6px;font-size:15px}
+.task{border-radius:10px;padding:9px 11px;margin-bottom:7px;border-left:4px solid var(--ok);background:#f6faf7}
+.task.l1{background:var(--wa);border-left-color:var(--wa-b)}.task.l2{background:var(--ko);border-left-color:var(--ko-b)}
+.task button{margin-top:7px;padding:7px 12px;border-radius:8px;border:1px solid var(--blue);background:#fff;color:var(--blue);font:inherit;font-weight:600;font-size:14px}
+.doc{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-bottom:7px}
+.doc a{flex:1;color:var(--blue-d);text-decoration:none;overflow-wrap:anywhere;font-weight:600}
+.doc span{font-size:12.5px;color:var(--mute);display:block;font-weight:400}
+.doc button{border:0;background:none;color:var(--ko-b);font-size:20px;padding:4px 8px}
+#dlg{position:fixed;inset:0;background:rgba(16,24,40,.55);display:none;align-items:center;justify-content:center;z-index:40;padding:24px}
+#dlg.on{display:flex}
+#dlg div.box{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:380px}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d2433;color:#fff;padding:10px 16px;border-radius:22px;font-size:14px;z-index:50;display:none;max-width:88%;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <img src="icon.png" alt="">
+  <div class="t"><h1>Stock et Parc PL</h1><div id="kpi">Chargement…</div></div>
+  <button id="bReload" aria-label="Actualiser">⟳</button>
+  <button id="bGear" aria-label="Réglages">⚙</button>
+</header>
+<div id="banner"></div>
+<main id="view"></main>
+<button id="fab" aria-label="Ajouter">+</button>
+<nav id="tabs">
+  <button data-tab="stock"><svg viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg>Stock</button>
+  <button data-tab="fleet"><svg viewBox="0 0 24 24"><path d="M2 6h12v9H2zM14 9h4l3 3v3h-7"/><circle cx="6.5" cy="17" r="2"/><circle cx="17.5" cy="17" r="2"/></svg>Parc</button>
+  <button data-tab="tools"><svg viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0 4.9 4.9l-9.2 9.2a2.1 2.1 0 0 1-3-3l9.2-9.2a4 4 0 0 0-1.9-1.9z"/></svg>Atelier</button>
+  <button data-tab="hist"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Historique</button>
+</nav>
+<div id="overlay"><div id="sheet"></div></div>
+<div id="dlg"><div class="box"></div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const fd = iso => iso ? iso.split("-").reverse().join("/") : "";
+const kf = n => Number(n || 0).toLocaleString("fr-FR");
+const DOC_KINDS = ["Homologation", "Contrôle", "Facture", "Garantie", "Notice", "Autre"];
+const LIST_TITLES = {family: "Familles", location: "Emplacements", unit: "Unités", supplier: "Fournisseurs"};
+const SORTS = [["ref", "Référence"], ["name", "Désignation"], ["sup", "Fournisseur"], ["family", "Famille"], ["loc", "Emplacement"]];
+const ST = {tab: "stock", parts: [], lists: {family: [], location: [], unit: [], supplier: []}, vehicles: [], tools: [], moves: [], sum: null,
+            q: "", sort: "ref", desc: false, qt: "", qh: "", failed: false};
+
+/* ---------- accès au PC ---------- */
+let TOKEN = "";
+try { TOKEN = localStorage.getItem("tok") || ""; } catch (e) {}
+const u0 = new URL(location.href);
+if (u0.searchParams.get("t")) {  // l'application Android transmet le code dans l'adresse
+  TOKEN = u0.searchParams.get("t");
+  try { localStorage.setItem("tok", TOKEN); } catch (e) {}
+  history.replaceState(null, "", location.pathname);
+}
+
+async function api(path, body) {
+  const r = await fetch(path, {method: body === undefined ? "GET" : "POST", headers: {"X-Token": TOKEN, "Content-Type": "application/json"},
+                               body: body === undefined ? undefined : JSON.stringify(body)});
+  let d = {}; try { d = await r.json(); } catch (e) {}
+  if (r.status === 401) { askCode(); throw new Error("Code d’accès requis"); }
+  if (!r.ok) throw new Error(d.error || "Erreur " + r.status);
+  return d;
+}
+
+async function loadAll(silent) {
+  try {
+    const [ping, parts, lists, vehicles, tools, moves] = await Promise.all([api("/api/ping"), api("/api/parts"), api("/api/lists"), api("/api/vehicles"), api("/api/tools"), api("/api/moves")]);
+    Object.assign(ST, {sum: ping, parts, lists, vehicles, tools, moves, failed: false});
+    $("#banner").style.display = "none";
+  } catch (e) {
+    ST.failed = true;
+    if (!/Code d’accès/.test(e.message)) {
+      $("#banner").style.display = "block";
+      $("#banner").innerHTML = "PC injoignable : vérifiez que l’application PC est lancée et que le téléphone est sur le même Wi-Fi.<button id='bRetry'>Réessayer</button>";
+      $("#bRetry").onclick = () => loadAll();
+    }
+    if (!ST.sum) { $("#kpi").textContent = "Hors connexion"; return; }
+  }
+  if (!silent || !document.getElementById("overlay").classList.contains("on")) render();
+  renderKpi();
+}
+
+function renderKpi() {
+  const s = ST.sum; if (!s) return;
+  $("#kpi").textContent = `${s.refs} réf. • ${s.pieces} pièces • ${s.low} à réapprovisionner`;
+  const badge = {fleet: s.maint, tools: s.tools, stock: s.low};
+  document.querySelectorAll("#tabs button").forEach(b => {
+    const old = b.querySelector("i"); if (old) old.remove();
+    const n = badge[b.dataset.tab]; if (n) b.insertAdjacentHTML("beforeend", `<i>${n}</i>`);
+  });
+}
+
+/* ---------- fenêtres ---------- */
+let sheetOpen = false;
+function sheet(html) {
+  $("#sheet").innerHTML = html;
+  if (!sheetOpen) { sheetOpen = true; history.pushState({sheet: 1}, ""); }
+  $("#overlay").classList.add("on"); document.body.classList.add("lock");
+  $("#sheet").scrollTop = 0;
+}
+function hideSheet() { sheetOpen = false; $("#overlay").classList.remove("on"); document.body.classList.remove("lock"); }
+function closeSheet() { if (sheetOpen) { if (history.state && history.state.sheet) history.back(); else hideSheet(); } }
+window.addEventListener("popstate", () => { if (sheetOpen) hideSheet(); });
+$("#overlay").addEventListener("click", e => { if (e.target.id === "overlay") closeSheet(); });
+
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = "none", 2200); }
+
+function dialog(html) {
+  return new Promise(res => {
+    const d = $("#dlg"); d.querySelector(".box").innerHTML = html; d.classList.add("on");
+    const done = v => { d.classList.remove("on"); res(v); };
+    d.querySelectorAll("[data-r]").forEach(b => b.onclick = () => done(b.dataset.r === "1" ? (d.querySelector("input") ? d.querySelector("input").value : true) : null));
+    const inp = d.querySelector("input"); if (inp) { inp.focus(); inp.onkeydown = e => { if (e.key === "Enter") done(inp.value); }; }
+  });
+}
+const confirmBox = msg => dialog(`<p style="margin-top:0">${esc(msg)}</p><div class="actions"><button data-r="0">Non</button><button class="primary" data-r="1">Oui</button></div>`).then(v => v === true);
+const promptBox = msg => dialog(`<p style="margin-top:0">${esc(msg)}</p><input type="text"><div class="actions"><button data-r="0">Annuler</button><button class="primary" data-r="1">Ajouter</button></div>`);
+
+/* ---------- formulaires ---------- */
+const optHTML = (o, cur) => `<option value="${esc(o)}"${o === cur ? " selected" : ""}>${o === "" ? "—" : esc(o)}</option>`;
+function fieldHTML(f) {
+  const id = "f_" + f.k, v = f.value ?? "";
+  let inp;
+  if (f.type === "select") inp = `<select id="${id}">${f.opts.map(o => Array.isArray(o) ? `<option value="${esc(o[0])}"${o[0] === v ? " selected" : ""}>${esc(o[1])}</option>` : optHTML(o, v)).join("")}</select>`;
+  else if (f.type === "list") inp = `<div class="addwrap"><select id="${id}">${["", ...ST.lists[f.kind]].map(o => optHTML(o, v)).join("")}</select><button type="button" data-add="${f.kind}" aria-label="Ajouter une valeur">+</button></div>`;
+  else if (f.type === "textarea") inp = `<textarea id="${id}" rows="2">${esc(v)}</textarea>`;
+  else if (f.type === "number") inp = `<input id="${id}" type="text" inputmode="numeric" pattern="[0-9]*" value="${esc(v)}">`;
+  else if (f.type === "file") inp = `<input id="${id}" type="file" accept="application/pdf,image/*">`;
+  else inp = `<input id="${id}" type="${f.type || "text"}" value="${esc(v)}" ${f.caps ? 'autocapitalize="characters"' : ""} autocomplete="off">`;
+  return `<label class="lbl" for="${id}">${esc(f.label)}${f.req ? " <em>*</em>" : ""}</label>${inp}${f.hint ? `<div class="hint">${esc(f.hint)}</div>` : ""}`;
+}
+
+function formSheet({title, sub, fields, submit, label, before = "", after = "", keep}) {
+  sheet(`<h2>${esc(title)}</h2>${sub ? `<div class="mute">${esc(sub)}</div>` : ""}${before}<form id="frm" novalidate>${fields.map(fieldHTML).join("")}
+    <div class="err" id="err"></div><div class="actions"><button type="button" data-close>Annuler</button><button class="primary" id="ok">${label || "Valider"}</button></div></form>${after}`);
+  $("#sheet").querySelectorAll("[data-close]").forEach(b => b.onclick = closeSheet);
+  $("#sheet").querySelectorAll("[data-add]").forEach(b => b.onclick = async () => {
+    const kind = b.dataset.add, v = await promptBox(`Nouvelle valeur pour « ${LIST_TITLES[kind]} » :`);
+    if (!v || !v.trim()) return;
+    try { await api("/api/list/add", {kind, name: v.trim()}); ST.lists = await api("/api/lists");
+          const sel = b.previousElementSibling; sel.innerHTML = ["", ...ST.lists[kind]].map(o => optHTML(o, v.trim())).join(""); }
+    catch (e) { $("#err").textContent = e.message; }
+  });
+  $("#frm").onsubmit = async e => {
+    e.preventDefault(); const val = {};
+    for (const f of fields) { const el = $("#f_" + f.k); val[f.k] = f.type === "file" ? el.files[0] : el.value.trim(); }
+    $("#ok").disabled = true; $("#err").textContent = "";
+    try { await submit(val); if (!keep) closeSheet(); toast("Enregistré"); await loadAll(); }
+    catch (err) { $("#err").textContent = err.message; $("#ok").disabled = false; }
+  };
+}
+const F = (k, label, o = {}) => ({k, label, ...o});
+
+/* ---------- Stock ---------- */
+function viewStock() {
+  return `<div class="bar"><input id="q" type="search" placeholder="Rechercher une pièce…" value="${esc(ST.q)}"></div>
+  <div class="bar"><select id="sort">${SORTS.map(([k, t]) => `<option value="${k}"${k === ST.sort ? " selected" : ""}>Trier par : ${t}</option>`).join("")}</select>
+  <button class="dirbtn" id="dir" aria-label="Sens du tri">${ST.desc ? "↓" : "↑"}</button></div><div id="list"></div>`;
+}
+function fillStock() {
+  const q = ST.q.toLowerCase(), k = ST.sort, dir = ST.desc ? -1 : 1;
+  const rows = ST.parts.filter(p => `${p.ref} ${p.name} ${p.family} ${p.loc} ${p.sup} ${p.unit}`.toLowerCase().includes(q));
+  rows.sort((a, b) => { const x = a[k], y = b[k]; if (!x && y) return 1; if (x && !y) return -1;
+    return String(x).localeCompare(String(y), "fr", {sensitivity: "base", numeric: true}) * dir || a.ref.localeCompare(b.ref); });
+  $("#list").innerHTML = rows.map(p => `<article class="card l${p.lvl}" data-ref="${esc(p.ref)}"><div class="row"><b>${esc(p.ref)}</b><span class="qty">${p.qty} <small>${esc(p.unit)}</small></span></div>
+    <div class="sub">${esc(p.name)}</div><div class="meta">${[p.family, p.loc, p.sup].filter(Boolean).map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div>
+    ${p.lvl ? `<span class="badge b${p.lvl}">${p.etat} (seuil ${p.min})</span>` : ""}</article>`).join("") || `<div class="empty">Aucune pièce.</div>`;
+}
+const partOpts = () => ST.parts.map(p => [p.ref, `${p.ref} — ${p.name} (${p.qty})`]);
+
+function openPart(ref) {
+  const p = ST.parts.find(x => x.ref === ref); if (!p) return;
+  sheet(`<h2>${esc(p.ref)}</h2><div class="mute">${esc(p.name)}</div>
+    <dl class="kv"><dt>En stock</dt><dd><b>${p.qty} ${esc(p.unit)}</b> — <span class="badge b${p.lvl}" style="margin:0">${p.etat}</span></dd><dt>Seuil</dt><dd>${p.min}</dd>
+    <dt>Famille</dt><dd>${esc(p.family) || "—"}</dd><dt>Emplacement</dt><dd>${esc(p.loc) || "—"}</dd><dt>Fournisseur</dt><dd>${esc(p.sup) || "—"}</dd></dl>
+    <button class="big primary" id="a1">Entrée de stock<small>Réception, avec ou sans bon de livraison</small></button>
+    <button class="big" id="a2">Sortie de stock<small>Pour un véhicule ou un motif</small></button>
+    <button class="big" id="a3">Modifier la fiche<small>Désignation, famille, emplacement, unité, fournisseur, seuil</small></button>`);
+  $("#a1").onclick = () => formIn(ref); $("#a2").onclick = () => formOut(ref); $("#a3").onclick = () => formEditPart(ref);
+}
+function formNewPart() {
+  formSheet({title: "Nouvelle référence", sub: "Créée avec ou sans n° de BL", label: "Créer", fields: [
+    F("ref", "Référence", {req: 1, caps: 1}), F("name", "Désignation", {req: 1}), F("family", "Famille", {type: "list", kind: "family"}), F("loc", "Emplacement", {type: "list", kind: "location"}),
+    F("unit", "Unité", {type: "list", kind: "unit", value: ST.lists.unit.includes("pièces") ? "pièces" : ""}), F("sup", "Fournisseur", {type: "list", kind: "supplier"}),
+    F("min", "Seuil d’alerte", {type: "number", value: 0}), F("qty", "Quantité reçue", {type: "number", value: 0, hint: "0 = référence créée sans entrée de stock"}),
+    F("bl", "N° de BL", {caps: 1, hint: "Laisser vide pour une entrée sans BL"}), F("date", "Date de réception", {type: "date", value: todayISO()})],
+    submit: v => api("/api/part/create", v)});
+}
+function formIn(ref) {
+  if (!ST.parts.length) return toast("Créez d’abord une référence");
+  formSheet({title: "Entrée de stock", label: "Enregistrer l’entrée", fields: [
+    F("ref", "Pièce", {type: "select", opts: partOpts(), value: ref || ST.parts[0].ref}), F("qty", "Quantité reçue", {type: "number", req: 1}),
+    F("bl", "N° de BL", {caps: 1, hint: "Laisser vide pour une entrée sans BL"}), F("date", "Date", {type: "date", value: todayISO()}), F("sup", "Fournisseur", {type: "list", kind: "supplier"})],
+    submit: v => api("/api/stock/in", v)});
+}
+function formOut(ref) {
+  if (!ST.parts.length) return toast("Aucune pièce en stock");
+  formSheet({title: "Sortie de stock", label: "Enregistrer la sortie", fields: [
+    F("ref", "Pièce", {type: "select", opts: partOpts(), value: ref || ST.parts[0].ref}), F("qty", "Quantité sortie", {type: "number", req: 1}),
+    F("plate", "Immatriculation", {type: "select", opts: ["", ...ST.vehicles.map(v => v.plate)]}), F("note", "Motif", {hint: "Immatriculation ou motif obligatoire"}),
+    F("date", "Date", {type: "date", value: todayISO()})], submit: v => api("/api/stock/out", v)});
+}
+function formEditPart(ref) {
+  const p = ST.parts.find(x => x.ref === ref);
+  formSheet({title: "Modifier " + ref, fields: [F("name", "Désignation", {req: 1, value: p.name}), F("family", "Famille", {type: "list", kind: "family", value: p.family}),
+    F("loc", "Emplacement", {type: "list", kind: "location", value: p.loc}), F("unit", "Unité", {type: "list", kind: "unit", value: p.unit}),
+    F("sup", "Fournisseur", {type: "list", kind: "supplier", value: p.sup}), F("min", "Seuil d’alerte", {type: "number", value: p.min})],
+    submit: v => api("/api/part/update", {...v, ref})});
+}
+function stockMenu() {
+  sheet(`<h2>Stock</h2><button class="big primary" id="m1">Nouvelle référence<small>Avec famille, emplacement, unité, fournisseur — avec ou sans BL</small></button>
+    <button class="big" id="m2">Entrée de stock<small>Saisir un BL à la réception</small></button><button class="big" id="m3">Sortie de stock<small>Pièce utilisée sur un véhicule</small></button>`);
+  $("#m1").onclick = formNewPart; $("#m2").onclick = () => formIn(); $("#m3").onclick = () => formOut();
+}
+
+/* ---------- Parc ---------- */
+function viewFleet() {
+  return ST.vehicles.map(v => `<article class="card l${v.lvl}" data-veh="${v.id}"><div class="row"><b style="font-size:18px">${esc(v.plate)}</b><span class="qty">${kf(v.km)} <small>km</small></span></div>
+    <div class="sub">${esc(v.model) || "—"}${v.driver ? " · " + esc(v.driver) : ""}</div>${v.alerts ? `<span class="badge b${v.lvl}">${v.alerts} entretien(s) à prévoir</span>` : ""}</article>`).join("") || `<div class="empty">Aucun véhicule.</div>`;
+}
+function openVehicle(id) {
+  const v = ST.vehicles.find(x => x.id === id); if (!v) return;
+  const tasks = v.tasks.map(t => `<div class="task l${t.lvl}"><div class="row"><b>${esc(t.label)}</b><span class="badge b${t.lvl}" style="margin:0">${t.etat}</span></div>
+    <div class="mute">Tous les ${esc(t.every)} · dernier : ${esc(t.last)}</div><div class="mute">Prochain : ${esc(t.next) || "—"}${t.due ? " — " + esc(t.due) : ""}</div>
+    <button data-done="${t.id}" data-label="${esc(t.label)}">Fait aujourd’hui</button></div>`).join("");
+  formSheet({title: v.plate, sub: "Mettre à jour le kilométrage", label: "Enregistrer", keep: 0, fields: [
+    F("km", "Kilométrage actuel", {type: "number", value: v.km, req: 1}), F("model", "Marque / modèle", {value: v.model}), F("driver", "Chauffeur", {value: v.driver})],
+    after: `<div class="sec">Entretiens</div>${tasks}`,
+    submit: async val => {
+      if (Number(val.km.replace(/\s/g, "")) < v.km && !(await confirmBox(`Ce kilométrage (${val.km}) est inférieur à l’actuel (${kf(v.km)}). Confirmer ?`))) throw new Error("Annulé");
+      await api("/api/vehicle/update", {...val, id});
+    }});
+  $("#sheet").querySelectorAll("[data-done]").forEach(b => b.onclick = async () => {
+    if (!await confirmBox(`« ${b.dataset.label} » effectué aujourd’hui à ${kf(v.km)} km ?`)) return;
+    try { await api("/api/task/done", {id: Number(b.dataset.done)}); toast("Entretien enregistré"); await loadAll(); openVehicle(id); } catch (e) { toast(e.message); }
+  });
+}
+function formNewVehicle() {
+  formSheet({title: "Nouveau véhicule", label: "Créer", fields: [F("plate", "Immatriculation", {req: 1, caps: 1}), F("model", "Marque / modèle"), F("driver", "Chauffeur"),
+    F("km", "Kilométrage actuel", {type: "number", req: 1})], submit: v => api("/api/vehicle/create", v)});
+}
+
+/* ---------- Atelier ---------- */
+function viewTools() { return `<div class="bar"><input id="qt" type="search" placeholder="Rechercher un outil…" value="${esc(ST.qt)}"></div><div id="list"></div>`; }
+function fillTools() {
+  const q = ST.qt.toLowerCase();
+  $("#list").innerHTML = ST.tools.filter(t => `${t.ref} ${t.name} ${t.brand} ${t.serial}`.toLowerCase().includes(q)).map(t => `<article class="card l${t.lvl}" data-tool="${t.id}">
+    <div class="row"><b>${esc(t.name)}</b>${t.docs.length ? `<span class="mute">📎 ${t.docs.length}</span>` : ""}</div><div class="sub">${[t.ref, t.brand].filter(Boolean).map(esc).join(" · ")}</div>
+    ${t.next ? `<span class="badge b${t.lvl}">Contrôle ${fd(t.next)} — ${t.lvl ? t.etat + ", " : ""}${esc(t.due)}</span>` : ""}</article>`).join("") || `<div class="empty">Aucun outil.</div>`;
+}
+function openTool(id) {
+  const t = ST.tools.find(x => x.id === id); if (!t) return;
+  const docs = t.docs.map(d => `<div class="doc"><a href="/api/doc/${d.id}?t=${encodeURIComponent(TOKEN)}${window.Android ? "&dl=1" : ""}">${esc(d.filename)}<span>${esc(d.kind)} · ajouté le ${fd(d.added)}</span></a><button data-deldoc="${d.id}" aria-label="Supprimer">✕</button></div>`).join("");
+  sheet(`<h2>${esc(t.name)}</h2><div class="mute">${[t.ref, t.brand].filter(Boolean).map(esc).join(" · ")}</div>
+    <dl class="kv"><dt>N° de série</dt><dd>${esc(t.serial) || "—"}</dd><dt>Achat</dt><dd>${fd(t.buy_date) || "—"}</dd><dt>Dernier contrôle</dt><dd>${fd(t.ctrl_date) || "—"}</dd>
+    <dt>Prochain</dt><dd>${t.next ? fd(t.next) + ` <span class="badge b${t.lvl}" style="margin:0">${t.etat} — ${esc(t.due)}</span>` : "—"}</dd>${t.note ? `<dt>Remarques</dt><dd>${esc(t.note)}</dd>` : ""}</dl>
+    <div class="sec">Documents</div>${docs || `<div class="mute">Aucun document.</div>`}
+    <button class="big primary" id="t1">Ajouter un document<small>PDF ou photo : homologation, contrôle, facture, garantie…</small></button>
+    <div class="actions"><button id="t2">Modifier</button><button class="danger" id="t3">Supprimer l’outil</button></div>`);
+  $("#t1").onclick = () => formDoc(id); $("#t2").onclick = () => formTool(id);
+  $("#t3").onclick = async () => { if (await confirmBox(`Supprimer « ${t.name} » et tous ses documents ?`)) { try { await api("/api/tool/delete", {id}); closeSheet(); toast("Outil supprimé"); loadAll(); } catch (e) { toast(e.message); } } };
+  $("#sheet").querySelectorAll("[data-deldoc]").forEach(b => b.onclick = async () => {
+    if (!await confirmBox("Supprimer ce document ?")) return;
+    try { await api("/api/doc/delete", {id: Number(b.dataset.deldoc)}); await loadAll(); openTool(id); } catch (e) { toast(e.message); }
+  });
+}
+function formTool(id) {
+  const t = id ? ST.tools.find(x => x.id === id) : {};
+  formSheet({title: id ? "Modifier l’outil" : "Nouvel outil", label: id ? "Enregistrer" : "Créer", fields: [
+    F("ref", "Référence", {value: t.ref, caps: 1}), F("name", "Désignation", {req: 1, value: t.name}), F("brand", "Marque", {value: t.brand}), F("serial", "N° de série", {value: t.serial, caps: 1}),
+    F("buy_date", "Date d’achat", {type: "date", value: t.buy_date}), F("ctrl_date", "Dernier contrôle", {type: "date", value: t.ctrl_date}),
+    F("ctrl_months", "Contrôle tous les … mois", {type: "number", value: t.ctrl_months ?? 0, hint: "0 = pas de contrôle périodique"}), F("note", "Remarques", {type: "textarea", value: t.note})],
+    submit: v => api("/api/tool/save", {...v, id})});
+}
+function formDoc(id) {
+  formSheet({title: "Ajouter un document", label: "Envoyer", fields: [F("kind", "Type de document", {type: "select", opts: DOC_KINDS, value: "Contrôle"}), F("file", "Fichier (PDF ou photo)", {type: "file", req: 1})],
+    submit: async v => {
+      if (!v.file) throw new Error("Choisissez un fichier.");
+      if (v.file.size > 25e6) throw new Error("Fichier trop volumineux (25 Mo maximum).");
+      const data = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = () => ko(new Error("Lecture du fichier impossible")); r.readAsDataURL(v.file); });
+      await api("/api/doc/upload", {tool_id: id, kind: v.kind, filename: v.file.name, data});
+    }, keep: 0});
+}
+
+/* ---------- Historique ---------- */
+function viewHist() { return `<div class="bar"><input id="qh" type="search" placeholder="BL, référence, immat., fournisseur…" value="${esc(ST.qh)}"></div><div id="list"></div>`; }
+function fillHist() {
+  const q = ST.qh.toLowerCase();
+  $("#list").innerHTML = ST.moves.filter(m => `${m.ref} ${m.name} ${m.bl} ${m.sup} ${m.plate} ${m.note}`.toLowerCase().includes(q)).map(m => {
+    const inn = m.type === "in";
+    return `<article class="card" style="cursor:default;border-left-color:${inn ? "var(--ok)" : "var(--ko-b)"}"><div class="row"><b>${esc(m.ref)}</b><span class="qty ${inn ? "in" : "out"}">${inn ? "+" : "−"}${m.qty}</span></div>
+      <div class="sub">${esc(m.name)}</div><div class="meta"><span class="chip">${fd(m.date)}</span><span class="chip">${inn ? "Entrée" : "Sortie"}</span>
+      ${inn ? `<span class="chip">${m.bl ? "BL " + esc(m.bl) : "sans BL"}</span>` : ""}${[m.sup, m.plate, m.note].filter(Boolean).map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div></article>`;
+  }).join("") || `<div class="empty">Aucun mouvement.</div>`;
+}
+
+/* ---------- affichage ---------- */
+function render() {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === ST.tab));
+  const v = $("#view"), keep = v.scrollTop;
+  $("#fab").style.display = ST.tab === "hist" ? "none" : "block";
+  if (ST.tab === "stock") { v.innerHTML = viewStock(); fillStock(); }
+  else if (ST.tab === "fleet") v.innerHTML = viewFleet();
+  else if (ST.tab === "tools") { v.innerHTML = viewTools(); fillTools(); }
+  else { v.innerHTML = viewHist(); fillHist(); }
+  v.scrollTop = keep;
+}
+
+$("#view").addEventListener("input", e => {
+  if (e.target.id === "q") { ST.q = e.target.value; fillStock(); }
+  if (e.target.id === "qt") { ST.qt = e.target.value; fillTools(); }
+  if (e.target.id === "qh") { ST.qh = e.target.value; fillHist(); }
+});
+$("#view").addEventListener("change", e => { if (e.target.id === "sort") { ST.sort = e.target.value; fillStock(); } });
+$("#view").addEventListener("click", e => {
+  if (e.target.id === "dir") { ST.desc = !ST.desc; e.target.textContent = ST.desc ? "↓" : "↑"; fillStock(); return; }
+  const c = e.target.closest("[data-ref],[data-veh],[data-tool]"); if (!c) return;
+  if (c.dataset.ref) openPart(c.dataset.ref); else if (c.dataset.veh) openVehicle(Number(c.dataset.veh)); else openTool(Number(c.dataset.tool));
+});
+$("#tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { ST.tab = b.dataset.tab; render(); $("#view").scrollTop = 0; } });
+$("#fab").onclick = () => ({stock: stockMenu, fleet: formNewVehicle, tools: () => formTool(null)})[ST.tab]();
+$("#bReload").onclick = () => { loadAll().then(() => toast(ST.failed ? "PC injoignable" : "À jour")); };
+$("#bGear").onclick = () => { if (window.Android && Android.openSettings) Android.openSettings(); else askCode(); };
+
+function askCode() {
+  formSheet({title: "Code d’accès", sub: "Affiché dans l’application PC, onglet Paramètres.", label: "Se connecter", fields: [F("code", "Code", {req: 1})],
+    submit: async v => { TOKEN = v.code; try { localStorage.setItem("tok", TOKEN); } catch (e) {} }});
+}
+
+setInterval(() => { if (!document.hidden && !sheetOpen) loadAll(true); }, 15000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) loadAll(true); });
+if (!TOKEN) askCode();
+loadAll();
+</script>
+</body>
+</html>

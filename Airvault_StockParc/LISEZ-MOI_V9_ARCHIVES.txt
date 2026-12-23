@@ -1,0 +1,260 @@
+STOCK ET PARC PL - AIRVAULT  (PC + Android)
+===========================================
+
+CONTENU
+  stock_parc.py            application PC (Tkinter + SQLite)
+  build_exe.bat            fabrique l'exe avec votre icone
+  icone_appli_airvault.ico votre icone
+  mobile\                  interface smartphone (servie par l'application PC)
+  apk_android\             projet Android qui produit l'APK
+
+1) APPLICATION PC
+  (Pour le module facturation, la bibliotheque reportlab est necessaire : installee par build_exe.bat ;
+   pour tester sans exe : py -m pip install reportlab openpyxl)
+  - Test rapide : double-clic sur stock_parc.py (ou "py stock_parc.py").
+  - Fabriquer l'exe : double-clic sur build_exe.bat -> dist\StockParc_Airvault.exe
+    L'icone est celle du fichier exe, de la fenetre et de la barre des taches.
+  - Mettez l'exe dans un dossier a vous, a cote de votre stock.db actuel :
+    votre ancienne base est mise a jour automatiquement (rien n'est perdu).
+    Les PDF de l'atelier sont rangés dans le dossier "documents" a cote de la base.
+  - Demarrage avec Windows : onglet Paramètres > case a cocher.
+
+  Nouveautes
+  - Stock : "Nouvelle référence" (BL facultatif), "Entrée de stock" (BL facultatif),
+    "Modifier la référence", tri par référence / désignation / fournisseur / famille /
+    emplacement (liste "Trier par" ou clic sur un titre de colonne).
+  - Listes : Emplacements, Familles, Unités, Fournisseurs. Bouton "+" dans les formulaires
+    pour ajouter une valeur a la volee.
+  - Atelier : outils (référence, date d'achat, dernier contrôle, périodicité -> prochain
+    contrôle et alerte 30 jours avant) + documents PDF/images par outil
+    (homologation, contrôle, facture, garantie...). Double-clic = ouvrir.
+  - Sauvegarde : zip complet (base + documents).
+
+2) ACCES SMARTPHONE
+  L'application PC contient un petit serveur : le telephone lit et modifie la meme base.
+  - Le PC doit etre allume, l'application lancee, et le telephone sur le meme Wi-Fi.
+  - Onglet Paramètres : adresse (ex. 192.168.1.20:8765) et code d'accès à 6 chiffres.
+  - Au premier lancement, Windows demande d'autoriser l'application dans le pare-feu :
+    cochez "Réseaux privés".
+  - L'écran PC se met à jour tout seul quand le téléphone modifie des données.
+  - Les échanges sont en HTTP sur votre réseau local, protégés par le code.
+  - Test sans APK : ouvrez http://adresse:8765/m/ dans le navigateur du téléphone.
+
+3) FABRIQUER L'APK (je n'ai pas pu le compiler ici)
+  Methode A - sans rien installer (GitHub Actions, gratuit) :
+    1. Créez un dépôt GitHub vide, envoyez-y LE CONTENU du dossier apk_android
+       (y compris le dossier caché .github).
+    2. Onglet Actions > "Construire l'APK" > Run workflow (ou il démarre seul).
+    3. À la fin, téléchargez l'artefact "StockAirvault-apk" : dedans, app-debug.apk.
+  Methode B - Android Studio :
+    File > Open > dossier apk_android, attendre la synchro Gradle,
+    puis Build > Build APK(s). Fichier : app\build\outputs\apk\debug\app-debug.apk
+  Installation : copiez l'APK sur le téléphone, ouvrez-le, autorisez
+  "installer des applications inconnues". Au 1er lancement, saisissez l'adresse du PC
+  et le code. Le bouton ⚙ de l'application permet de les changer.
+  L'icône de l'APK est la vôtre (icône adaptative).
+
+4) MODULE FACTURATION (onglet "Facturation")
+  Premiere utilisation : bouton "Mon entreprise..." (2 ecrans) : raison sociale, forme juridique,
+  capital, adresse, SIREN, RCS, TVA intracommunautaire, IBAN, penalites, franchise en base...
+  - Clients : entreprise ou particulier, SIREN, adresse de livraison, delai de paiement.
+  - Facture : client + lignes (prestation ou piece, quantite, unite, PU HT, TVA), totaux en direct.
+    Une piece peut etre liee a une reference du stock : a l'emission, case "Sortir du stock".
+  - Brouillon -> "Emettre (numeroter)" : numero definitif F-AAAA-NNNN (sequence continue, sans trou,
+    chronologique, recommencee chaque annee) + PDF archive dans factures_pdf\.
+    Les avoirs ont leur propre suite AV-AAAA-NNNN.
+  - Une facture emise est verrouillee (la base elle-meme refuse modification et suppression).
+    Pour corriger : "Creer un avoir" puis emettre l'avoir.
+  - Statuts : brouillon, emise, payee ; couleur orange (echeance sous 7 jours) / rouge (en retard).
+  - Mentions du PDF : emetteur (forme, capital, SIREN, RCS, TVA), client, numero, dates d'emission et de
+    prestation, designation/quantite/PU HT/taux TVA, totaux HT/TVA/TTC, echeance, penalites de retard,
+    indemnite de recouvrement 40 EUR (clients professionnels), escompte, art. 293 B (franchise),
+    option TVA sur les debits, et depuis le 1er sept. 2026 : SIREN du client, adresse de livraison,
+    nature de l'operation (biens / services / mixte). L'emission est bloquee si ces donnees manquent.
+
+  SAUVEGARDE AVANT ECRITURE (toute la base, pas seulement la facturation)
+  Avant la premiere ecriture de chaque operation (stock, facture, modification depuis le telephone...),
+  une copie complete de stock.db est faite dans sauvegardes_auto\ (300 dernieres copies gardees).
+  Si la copie echoue, l'ecriture est annulee. Une copie est aussi prise au lancement, avant toute mise a
+  jour du schema. Pour revenir en arriere : Parametres > Restaurer une sauvegarde > fichier .db du dossier.
+  Pensez a copier de temps en temps stock.db, documents\ et factures_pdf\ sur un autre support :
+  les factures doivent etre conservees 10 ans.
+
+  A SAVOIR (points a verifier aupres de votre comptable)
+  - Je ne suis pas juriste : les mentions reprennent la fiche service-public.gouv.fr (maj 2026), a valider.
+  - Facturation electronique : un PDF produit par ce logiciel N'EST PAS une facture electronique au sens de
+    la reforme (format structure Factur-X/UBL/CII transmis via une plateforme agreee). Selon la taille de
+    votre entreprise et la nature de vos clients (entreprises assujetties a la TVA en France), vous devrez
+    passer par une plateforme agreee ; voir impots.gouv.fr (calendrier a partir du 1er sept. 2026).
+    Les factures a des particuliers ne sont pas concernees.
+  - Le module n'est pas expose a l'application Android (donnees sensibles) : facturation sur le PC uniquement.
+
+5) AIRVAULT GARAGE (nouvelle interface façon GAD Garage) - LIVRAISON 1
+  Lancer : py airvault_garage.py   ou   dist\Airvault_Garage.exe (build_exe.bat construit CET exe).
+  Meme base stock.db que l'ancienne interface (Stock / Parc PL / Atelier / telephone), qui reste
+  accessible par les menus Stocks et Autres (meme exe, lance avec --stock).
+
+  Disponible maintenant
+  - Menu lateral et grilles triables (clic sur les titres), recherche instantanee, lignes alternees.
+  - Vehicules : immatriculation, proprietaire (client), marque, modele, version, VIN, km, actif/inactif ;
+    boutons Devis / Ordre de reparation / Facture pour le vehicule selectionne ; historique.
+  - Clients, Fournisseurs.
+  - Articles = les pieces de stock.db, avec prix d'achat et de vente HT, entree (BL) et sortie de stock.
+  - Main d'oeuvre : 3 taux horaires T1/T2/T3 (Parametres > Taux horaires) + catalogue d'operations
+    (designation, taux, temps) rappele dans les documents.
+  - Devis, Ordres de reparation, Factures, Avoirs :
+      * ligne PIECE : choisir la reference remplit aussitot designation, unite et prix de vente ;
+      * ligne MAIN D'OEUVRE : choisir une operation du catalogue (ou un taux T1/T2/T3) remplit
+        designation, temps et prix ;
+      * ligne PRESTATION libre ;
+      * Devis -> Ordre de reparation -> Facture en un clic ; numeros D- / OR- attribues a la creation,
+        F- / AV- a l'emission (voir module facturation plus haut) ; PDF avec vehicule et km ;
+        le devis porte la validite 30 jours et un cadre "Bon pour accord".
+  - Facturation : toutes les regles du chapitre 4 (numerotation continue, verrouillage, avoirs,
+    sauvegarde avant ecriture, mentions legales 2026).
+
+  Prochaines livraisons (menus deja presents, marques "bientot")
+  - Livraison 2 : Forfaits, Commandes / BL fournisseurs, Statistiques, Tresorerie, Comptabilite.
+  - Livraison 3 : Depannages, Agenda, Planning Travail, Planning Loc/Pret, RGPD.
+
+  Avertissement : l'interface graphique a ete verifiee avec un Tkinter simule (pas de fenetre reelle
+  disponible ici) ; la logique, la base et les PDF ont ete testees pour de bon. Si un ecran se comporte
+  mal chez vous, notez le message et envoyez-le moi.
+
+6) UNE SEULE BASE POUR TOUS LES LOGICIELS  (probleme "liste de pieces differente")
+  Cause la plus probable : chaque exe lit le stock.db situe DANS SON PROPRE DOSSIER. Si
+  "StockParc_Airvault.exe" et "Airvault_Garage.exe" sont dans deux dossiers, ce sont deux bases
+  differentes (deux copies qui divergent).
+  Solution :
+  - N'utilisez plus que Airvault_Garage.exe : il contient aussi l'ancienne interface Stock / Parc PL /
+    Atelier (menus Stocks et Autres). Supprimez l'ancien StockParc_Airvault.exe.
+  - Verifiez le fichier utilise : le chemin de la base est affiche dans la barre de titre de chaque
+    fenetre ("base : C:\...\stock.db") et dans Autres > A propos.
+  - Pour imposer un dossier commun a TOUS les logiciels Airvault de ce PC (quel que soit l'endroit
+    ou se trouve l'exe) : menu Donnees > "Dossier de la base de donnees...". Le choix est memorise
+    dans %APPDATA%\AirvaultGarage\config.json. Si le dossier ne contient pas encore de stock.db,
+    vos donnees actuelles (base, documents, factures_pdf) y sont copiees. Redemarrez ensuite les logiciels.
+  - Si vous avez deja deux bases divergentes : sauvegardez les deux, gardez la plus a jour comme base
+    commune, puis utilisez Parametres avances > "Fusionner des sauvegardes..." pour y ajouter l'autre.
+  Les deux logiciels peuvent tourner en meme temps : l'ecran se rafraichit seul (toutes les 2 s) quand
+  l'autre modifie la base.
+
+7) IP FIXE POUR LE SMARTPHONE
+  L'application ne peut pas imposer l'adresse IP du PC : elle est attribuee par votre box/routeur.
+  Il faut la fixer cote reseau, puis la declarer dans le logiciel :
+  A) Methode conseillee : reservation DHCP dans la box.
+     1. Sur le PC : invite de commandes > ipconfig /all > notez l'"Adresse physique" (MAC) de la carte
+        Wi-Fi ou Ethernet utilisee et l'adresse IPv4 actuelle.
+     2. Ouvrez l'interface de la box (souvent http://192.168.1.1 ou http://192.168.0.1), rubrique
+        DHCP / "baux" / "reservation d'adresse" : associez cette MAC a l'IP voulue (ex. 192.168.1.50).
+     3. Redemarrez le PC (ou deconnectez/reconnectez le reseau).
+  B) Sinon : IP statique dans Windows. Parametres > Reseau et Internet > Wi-Fi (ou Ethernet) > propriete
+     du reseau > Attribution d'adresse IP > Modifier > Manuel > IPv4 : adresse (ex. 192.168.1.50),
+     longueur du prefixe 24 (masque 255.255.255.0), passerelle = adresse de la box, DNS = adresse de la box.
+     Choisissez une adresse HORS de la plage DHCP de la box pour eviter un conflit.
+  Ensuite : Airvault Garage > Parametres > "Acces smartphone..." (ou Parametres avances de l'ancienne
+  interface) : saisissez l'IP fixe. Le logiciel l'affiche comme adresse a saisir dans l'APK et vous
+  AVERTIT si le PC n'a pas reellement cette adresse. Dans l'application Android, entrez une fois
+  adresse:port (ex. 192.168.1.50:8765) et le code. Le port peut aussi etre modifie au meme endroit.
+  Le serveur ecoute sur toutes les interfaces du PC : il suffit que l'IP declaree soit bien la bonne.
+
+8) PDF : COLONNE FOURNISSEUR
+  Devis, OR, factures et avoirs : une colonne "Fournisseur" apparait pour les lignes de pieces
+  (demande comptable). Le fournisseur vient de la fiche article, est modifiable sur la ligne, et est
+  FIGE sur la facture au moment de l'emission. Les factures emises avant cette version n'ont pas de
+  fournisseur. Attention : cette colonne est visible par vos clients ; vous pouvez la masquer dans
+  Parametres > Mon entreprise (2/2) > case "Afficher le fournisseur des pieces sur les PDF".
+
+9) LIGNES DE TEXTE LIBRE
+  Dans un devis, un OR, une facture ou un avoir : "Ajouter une ligne" > Type "Texte libre".
+  La ligne s'imprime en italique sur toute la largeur du tableau, sans quantite ni prix : elle
+  n'entre dans aucun total ni taux de TVA. Utilisez ▲ Monter / ▼ Descendre pour la placer
+  (commentaire en tete, remarque entre deux lignes, garantie en fin...). Une ligne = une seule ligne
+  de saisie : pour plusieurs lignes de texte, ajoutez plusieurs lignes "Texte libre".
+  Un document ne contenant que du texte ne peut pas etre emis ni transforme (il faut au moins
+  une piece, une main d'oeuvre ou une prestation).
+
+10) SMARTPHONE VIA TAILSCALE (hors Wi-Fi) : SI L'APK NE SE CONNECTE PAS
+  Principe : PC et telephone sont tous deux connectes a Tailscale ; le telephone joint le PC par son
+  adresse Tailscale (100.x.x.x), PAS par l'adresse du Wi-Fi (192.168.x.x).
+  1. Adresse a saisir : Airvault Garage > Parametres > "Acces smartphone..." affiche "Hors Wi-Fi, via
+     Tailscale : 100.x.x.x:8765". Saisissez exactement celle-ci (avec :8765) et le code dans l'APK
+     (bouton engrenage). Utilisez l'adresse chiffree plutot que le nom du PC.
+  2. Pare-feu Windows (cause n°1) : l'interface Tailscale est classee "reseau public" par Windows ;
+     l'autorisation donnee au premier lancement ne valait que pour les reseaux prives.
+     -> menu Parametres > "Autoriser le pare-feu Windows (Wi-Fi + Tailscale)..." et acceptez la demande
+        administrateur. (Equivalent manuel, invite de commandes ADMINISTRATEUR :
+        netsh advfirewall firewall add rule name="Airvault Garage smartphone" dir=in action=allow
+        protocol=TCP localport=8765 profile=any remoteip=localsubnet,100.64.0.0/10 )
+  3. Tailscale doit etre CONNECTE sur le telephone ET sur le PC, et le PC doit etre allume (pas en
+     veille) avec Airvault Garage lance.
+  4. Test decisif, avant de blamer l'APK : dans le navigateur du telephone, ouvrez
+     http://100.x.x.x:8765/m/
+       - la page s'affiche -> le reseau est bon ; si l'APK refuse encore, verifiez l'adresse saisie
+         (pas de http://, pas d'espace) et le code ;
+       - rien ne s'affiche -> probleme Tailscale ou pare-feu (points 2 et 3) ; sur le PC, testez
+         http://127.0.0.1:8765/m/ : si cela marche, le serveur est bon et c'est le pare-feu.
+  5. Le serveur ecoute maintenant en IPv4 et IPv6.
+  6. L'APK affiche, en cas d'echec, la liste de ces verifications (necessite de reconstruire l'APK
+     pour avoir ce nouveau message ; l'ancien APK fonctionne de la meme maniere).
+  Securite : Tailscale chiffre le trajet ; le code d'acces reste obligatoire. Ne publiez jamais ce
+  port sur Internet (pas de redirection de port dans la box).
+
+11) LE NAVIGATEUR FONCTIONNE MAIS PAS L'APK
+  Le reseau, Tailscale et le pare-feu sont donc bons : le probleme vient de l'application.
+  A) Utiliser tout de suite sans APK : dans Chrome, ouvrez http://100.x.x.x:8765/m/ puis menu (...) >
+     "Ajouter a l'ecran d'accueil". Une icone (la votre) ouvre directement la page ; le code d'acces est
+     demande une seule fois puis memorise. (La page s'ouvre dans Chrome : c'est un raccourci, pas une
+     application autonome.)
+  B) Nouvel APK de diagnostic (reconstruisez-le comme avant, GitHub Actions ou Android Studio) :
+     en cas d'echec il affiche l'ERREUR TECHNIQUE (ex. net::ERR_CONNECTION_TIMED_OUT), la version
+     de la WebView et d'Android, et propose "Ouvrir dans le navigateur". Les erreurs de script de la
+     page apparaissent en bulle. Envoyez-moi ce texte : il designe la cause.
+  Causes possibles cote APK : adresse enregistree = l'ancienne adresse Wi-Fi (bouton "Changer l'adresse" ou
+  engrenage) ; code ou adresse avec un espace ; composant "Android System WebView" trop ancien (le mettre
+  a jour dans le Play Store) ; restrictions Android sur l'appli (economiseur de donnees, "donnees en
+  arriere-plan" desactivees).
+
+12) N° DE PARC
+  Fiche vehicule (Airvault Garage > Vehicules) : nouveau champ "N° de parc". Il apparait dans la
+  grille (colonne "N° parc"), dans la recherche, dans la liste des vehicules des documents et sur les
+  PDF (devis, OR, factures : "Vehicule : AB-123-CD - N° de parc PL-014 - ..."). Les bases existantes sont
+  mises a jour automatiquement.
+
+13) SERVEUR FTP : LA BASE DE DONNEES SUR UN SERVEUR
+  Parametres > "Serveur FTP (base de donnees partagee)..." (Airvault Garage) ou Parametres avances de
+  l'ancienne interface. Renseignez serveur, port, utilisateur, mot de passe, dossier (cree s'il n'existe
+  pas), FTPS (TLS explicite) et mode passif. Le logiciel teste la connexion et l'ecriture avant d'activer,
+  puis il faut fermer/relancer tous les logiciels Airvault.
+  Fonctionnement (la base est VRAIMENT celle du serveur, pas un simple stockage de secours) :
+  - SQLite ne peut pas travailler directement sur un FTP : chaque PC garde une copie de travail
+    (dossier ftp_cache) synchronisee avec le fichier du serveur.
+  - Au lancement : la base du serveur est telechargee. Si le serveur est vide, votre base actuelle y est deposee.
+  - Avant chaque ecriture : verrou sur le serveur (stock.db.lock) + recuperation de la derniere version si
+    un autre poste a ecrit. Apres l'ecriture : envoi du fichier (stock.db) et d'un numero de version.
+  - Tous les 15 s, l'ecran se met a jour tout seul si un autre poste a modifie la base.
+  - Les ecritures venant du smartphone (serveur integre au PC) suivent le meme chemin.
+  - Serveur injoignable : lecture seule sur la derniere copie ; toute ecriture est REFUSEE (pour ne pas creer
+    deux bases divergentes). Elle reprend d'elle-meme quand le serveur revient.
+  - Envoi echoue apres une ecriture (coupure) : la donnee reste enregistree en local, marquee "en attente",
+    et renvoyee automatiquement. Si pendant ce temps un autre poste a ecrit, il y a CONFLIT : vos modifications
+    non envoyees sont gardees dans sauvegardes_auto\stock_cache-avant-synchro_*.db (ou stock_conflit-ftp_*.db)
+    et la base du serveur est reprise ; recuperez-les par Parametres avances > "Fusionner des sauvegardes".
+  - Sauvegardes : les copies automatiques (au plus une toutes les 30 min) et les sauvegardes manuelles sont
+    aussi envoyees dans le dossier backups\ du serveur (60 dernieres de chaque type conservees).
+  - Un seul poste ecrit a la fois (verrou). Chaque enregistrement prend 1 a 3 s (connexion + envoi du fichier).
+  A SAVOIR
+  - Le dossier documents\ (PDF des outils) et factures_pdf\ restent LOCAUX : ils ne sont pas synchronises.
+  - Le mot de passe FTP est stocke en clair dans %APPDATA%\AirvaultGarage\config.json. FTP simple = mot de
+    passe et donnees en clair sur le reseau : preferez FTPS (case TLS), ou un serveur interne / VPN (Tailscale).
+    SFTP (SSH) n'est pas pris en charge.
+  - Le serveur doit autoriser : creation de dossier, envoi, suppression, renommage et liste de fichiers.
+  - Le verrou expire au bout de 60 s (poste plante) ; les horloges des PC doivent etre a peu pres justes.
+  - Desactiver : meme fenetre, decochez ; le logiciel propose de reprendre les donnees actuelles comme base locale.
+  - Teste avec un faux serveur FTP simule (deux postes, coupure, conflit, verrou), pas avec votre serveur reel :
+    faites d'abord un essai avec des donnees non critiques et gardez des sauvegardes.
+
+LIMITES
+  - Les quantités sont des nombres entiers (pas de 2,5 litres).
+  - Sur le téléphone, l'historique est en lecture seule (suppression depuis le PC).
+  - Hors de chez vous, le téléphone ne joint pas le PC (il faudrait un VPN type Tailscale).

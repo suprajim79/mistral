@@ -1,0 +1,252 @@
+ATELIER V10.2 BÊTA — Application Airvault (Windows + Android)
+=========================================================
+
+AVANT DE L'UTILISER SUR DES DONNÉES RÉELLES
+-----------------------------------------
+Cette version introduit une migration SQLite. Fermez TOUTES les anciennes instances (V9, V10, V10.1),
+sur tous les PC et téléphones, avant de migrer. Sauvegardez stock.db et les
+dossiers documents, factures_pdf et sauvegardes_auto sur un autre support.
+Si FTP est actif, sauvegardez aussi la base distante : faites d'abord un essai
+hors production dans un dossier FTP de test. N'utilisez pas de versions différentes en écriture sur la même base. V10.2 ajoute
+notamment l'identifiant d'atelier aux RDV et le tarif personnalisé de main-d’œuvre.
+
+1. Décompressez l'archive ; double-cliquez sur build_exe.bat.
+2. Le fichier dist\Atelier.exe est généré. Conservez un nom fixe pour l'exe.
+3. Copiez Atelier.exe à côté de votre stock.db V9/V10 (ou dans le dossier de programme
+   habituel si votre dossier de données est déjà mémorisé). N'écrasez pas votre
+   base avec un fichier neuf. Aucun stock.db n'est fourni dans cette archive.
+4. Lancez Atelier.exe. Une copie de la base précède la migration ; le référentiel
+   Garage est prioritaire pour les champs communs et les IDs de documents.
+5. Premier lancement UNIQUEMENT : indiquez l'entreprise, l'adresse, le code postal et la ville
+   du site. Les champs connus sont préremplis. L'adresse du site est locale à chaque
+   PC dans %APPDATA%\AirvaultGarage\config.json ; la raison sociale est dans la
+   base partagée. Le titre attendu est Atelier [Entreprise] - [Ville du site].
+   Les informations restent modifiables dans Paramètres > Identité et adresse du site
+   et Mon entreprise (identité légale/TVA/paiement). Le raccourci Bureau créé par
+   Atelier est renommé lors des changements ; les autres raccourcis ne sont pas
+   supprimés. Le nom de l'exécutable reste Atelier.exe. AUCUNE ressaisie de l'entreprise ou
+   de l'adresse si la configuration est déjà enregistrée.
+6. Si un autre PC utilise FTP, installez cette même version sur ce PC avant d'y
+   reprendre les écritures. Redémarrez aussi l'application Android (les identifiants
+   internes de l'ancien parc ont pu être remappés).
+
+Sans compilation : py -m pip install openpyxl pillow reportlab cryptography
+puis py airvault_garage.py. Le lancement stock_parc.py redirige aussi vers
+la fenêtre unique.
+
+NOUVEAUTÉS
+----------
+- Accueil : stock au seuil/rupture, entretiens à 5 000 km ou moins / dans les
+  30 jours et dépassés ; RDV et rappels sur les 7 jours à venir + rappels non
+  terminés des jours précédents. Double-clic pour consulter le détail.
+- Une seule fiche véhicule : immatriculation, propriétaire facultatif (parc
+  interne), marque/modèle, VIN, numéro de parc, chauffeur, kilométrage,
+  entretiens, devis/OR/factures, RDV ; archivage plutôt que suppression.
+  L'ancien parc est migré dans cust_vehicles : correspondance par immatriculation
+  normalisée, champs Garage prioritaires, entretiens existants conservés, anciens
+  véhicules absents du Garage ajoutés. Le nom SQL vehicles devient une vue de
+  lecture ; les identifiants Garage et des tâches sont conservés.
+  Les véhicules Garage qui n'avaient aucun entretien n'ont pas de date d'entretien
+  inventée : ajoutez leurs périodicités et leurs véritables dernières interventions.
+- Agenda semaine/mois, filtres par mécanicien, RDV, rappels chauffeur et tâches
+  datés toute la journée ou horaires. Notes/chauffeur, client, véhicule, état.
+  Les RDV d'un mécanicien ne peuvent pas se chevaucher.
+- Mécaniciens : ajout, modification, désactivation avec historique conservé.
+- Atelier/outillage, mouvements, stock et paramètres intégrés dans la même fenêtre.
+- Forfaits : catalogue réutilisable de lignes pièces, MO, prestations et textes ;
+  bouton Ajouter un forfait dans l'éditeur de devis, OR et factures.
+- Commandes/BL fournisseurs : commande d'articles référencés, réception partielle
+  par ligne avec BL et génération du mouvement, refus de réception en trop,
+  historique des BL. Les mouvements liés aux réceptions/factures ne se suppriment
+  pas directement de l'historique.
+- Dépannages : véhicule, client, mécanicien, cause, lieux de départ/arrivée,
+  dates et heures, distance saisie ou calculée depuis les compteurs ; achats
+  extérieurs TTC, scans PDF et images (tickets de caisse, repas, fiches, etc.).
+  Les justificatifs sont stockés dans la base partagée, maximum 8 Mo PAR fichier.
+  Un scan volumineux augmente la taille de la base, des sauvegardes et des envois
+  FTP. Préférez des scans compressés. Les anciens PDF d'outillage/factures restent
+  dans les dossiers locaux comme en V9. Aucun calcul d'itinéraire en ligne ajouté.
+- Planning prêt/location : véhicule, client, véhicule réparé, période, retour
+  réel, km et état des lieux ; contrôle de chevauchement.
+- Trésorerie : règlements partiels/complets, historique, relances copiables.
+  Les avoirs restent des documents distincts ; pas de rapprochement bancaire
+  ni d'affectation automatique des avoirs aux règlements.
+- Statistiques : ventes HT/TVA/TTC nettes d'avoirs, encaissements, valorisation
+  actuelle du stock, marge brute des pièces seulement pour les coûts figés à
+  l'émission V10 (coûts historiques inconnus non inventés, hors MO/charges).
+- Comptabilité : export préparatoire CSV ventes et règlements, pas un FEC
+  certifié ni une comptabilité générale complète. À faire valider par le comptable.
+- Données clients : archive ZIP des données connues et pièces locales disponibles ;
+  effacement volontaire du téléphone/e-mail/notes de la fiche actuelle, sans
+  toucher les factures archivées. Ce module n'est pas une garantie de conformité RGPD.
+- Bouton Tester la connexion FTP dans le formulaire et les paramètres : login,
+  écriture/lecture/suppression d'un fichier temporaire unique et détection de la
+  base, sans activer les réglages ni modifier stock.db (le dossier FTP est créé
+  si absent, comme dans V9). La configuration FTP V9 est conservée.
+- Molette : navigation latérale, formulaires, tableaux, zones à défilement.
+- Correctifs : références à zéros initiaux, modification avoirs, perte des prix
+  à l'import/fusion, verrou de sortie de stock et émission, protection des
+  factures, sauvegarde ZIP avec facture PDF, ressources mobiles même si dossier
+  des données différent.
+
+SMARTPHONE
+----------
+Le projet APK fourni est conservé. Le serveur PC sert l'interface mobile,
+le même inventaire et le référentiel véhicule V10. Reconnectez le téléphone
+après migration. L'agenda et les nouveaux modules sont sur le PC uniquement.
+Le port et le code d'accès existants sont conservés. Ne publiez pas le port
+sur Internet ; utilisez votre VPN comme Tailscale.
+
+NOUVEAUTÉS V10.2
+----------------
+- Molette : utilisez-la directement dans les menus, listes et formulaires.
+- Le bouton Calendrier permet de choisir une date dans les formulaires de
+  saisie ; la saisie manuelle JJ/MM/AAAA reste disponible.
+- Bouton + dans les sélecteurs : création imbriquée des fiches clients,
+  véhicules, chauffeurs, mécaniciens, fournisseurs, articles, opérations
+  de main-d’œuvre et forfaits, selon le champ. La saisie initiale est conservée.
+  Une fiche créée et validée reste enregistrée si vous annulez ensuite
+  le document principal. Un article créé depuis un BL est créé à stock zéro
+  puis la réception validée enregistre son stock (pas de double entrée).
+- Fournisseurs : récupération automatique des noms connus des listes,
+  articles, mouvements, commandes, BL et autres documents. Les fiches
+  existantes et leurs coordonnées restent conservées. Les coordonnées
+  inconnues ne sont pas inventées ; complétez-les dans Fournisseurs.
+- Chauffeurs : annuaire à partir des noms de chauffeur des véhicules.
+- Boutons Valider / Annuler fixés en bas dans les formulaires principaux.
+- Accueil : séparateurs déplaçables entre les quatre zones. Tirez les poignées
+  grises à la souris. Les proportions sont conservées sur chaque PC dans
+  %APPDATA%\AirvaultGarage\home_layout.json. Le bouton Réinitialiser les
+  vues restaure les proportions par défaut.
+- Calendrier mensuel cliquable sur l'accueil ; nombre de RDV par jour,
+  fond ambre pour les rappels. Vue Agenda complète avec aperçu des RDV,
+  filtre mécanicien, vues semaine et mois. Le bouton Priorités réaffiche
+  les rappels en retard et les RDV des sept prochains jours.
+- Mode sombre : boutons bleus, textes blancs y compris les alertes ambre
+  (fond distinct), alertes dépassées rouges ; filigrane Transports Rivière
+  Biron plus visible. Les images d'origine restent inchangées.
+- La gestion des mécaniciens est dans Paramètres > Mécaniciens, ou via les
+  actions de la rubrique Paramètres. L'affectation à un RDV est facultative.
+- Main-d’œuvre : bouton Modifier les tarifs horaires directement sur la page.
+  T1, T2, T3, TI (Travaux internes) et TE (Travaux externes) modifiables.
+  Dans une opération, le tarif HT/h personnalisé est facultatif : vide =
+  utilisation du taux général choisi. Le prix HT est le temps multiplié par
+  le tarif effectif. Les lignes déjà enregistrées des documents et forfaits
+  conservent leurs prix. Les nouveaux choix d'opérations utilisent le tarif
+  actuel. Un tarif à zéro est possible ; vérifiez les réglages avant facturation.
+- Le script de compilation détecte une extraction incomplète. Ne lancez pas
+  directement le BAT depuis WinRAR : décompressez l'intégralité de l'archive.
+
+AGENDA PROPRE À CHAQUE ATELIER
+------------------------------
+L'agenda est filtré par identifiant de site. Les PC qui utilisent le même FTP
+ET le même identifiant ont le même agenda. Par défaut, l'identifiant reprend
+le code postal, la ville et l'adresse déjà enregistrés, normalisés (pas de
+nouvelle question à l'ouverture). Les PC d'un même site doivent utiliser le
+même identifiant : Paramètres > Agenda du site (identifiant). Une correction
+de l'adresse conserve l'identifiant existant. Changer volontairement cet
+identifiant affiche un autre agenda ; cela ne supprime pas l'ancien.
+Les rendez-vous antérieurs à V10.2 n'avaient pas d'identifiant de site.
+Ils sont conservés sans atelier et ne sont pas attribués arbitrairement.
+Dans Agenda (ou Paramètres > Rattacher les anciens rendez-vous), sélectionnez
+les rendez-vous qui appartiennent à votre site, puis validez. Seuls les RDV
+sélectionnés et encore sans site sont rattachés. L'atelier suivant peut
+rattacher ses propres RDV. C'est un filtre applicatif : les données restent
+dans la base FTP partagée, ce n'est pas un contrôle d'accès séparé.
+
+NOUVEAUTÉS V10.1
+----------------
+- Accueil redesigné : thèmes Clair et Sombre, sélection du logo en filigrane
+  (Bati-Recyclage / Transports Rivière Biron / aucun). Préférences locales au PC.
+  Les PNG et SVG vectorisés sont dans logos/ ; la vectorisation approxime les
+  dégradés, le logiciel utilise les PNG haute définition.
+- Deux raccourcis : Saisir un BL, Sortir des pièces. BL multi-articles sans
+  commande préalable, fournisseur, date, numéro, notes, prix d'achat HT par
+  ligne ; les nouvelles références sont créées avec leur désignation. Prix
+  d'achat actualisable, prix de vente existants inchangés. Historique BL,
+  total HT, annulation intégrale possible seulement si stock suffisant
+  (les prix d'achat ne sont pas restaurés). Le numéro de BL + fournisseur
+  est contrôlé pour éviter une double réception.
+- Sortie multi-articles avec véhicule ou motif, refus intégral si quantité
+  insuffisante. Tous les mouvements restent visibles dans l'historique.
+- 5 taux horaires : T1, T2, T3, TI (Travaux internes), TE (Travaux externes).
+  Les nouveaux taux démarrent à 0 € : renseignez les montants dans Paramètres
+  > Taux horaires de main d'œuvre avant de facturer. Les taux existants restent.
+- Les BL directs sont liés aux mouvements : l'import JSON web ancien, qui
+  remplace les mouvements, est bloqué si ces liens existent. Utilisez les
+  sauvegardes complètes ZIP/SQLite. Il n'y a pas de changement de l'APK.
+
+MISE À JOUR DISTANTE — INSTALLATION INITIALE
+-------------------------------------------
+Si la mise à jour signée V10.1 est déjà configurée, ne réinstallez pas
+manuellement : publiez le nouvel EXE 10.2.0. Pour un PC qui ne possède
+pas encore le système de mise à jour, installer MANUELLEMENT cette version.
+Fermer toutes les anciennes versions avant la première migration. Le FTP
+actuel doit fonctionner et avoir un dossier de données de test pour les essais.
+
+Sur LE PC RESPONSABLE uniquement :
+1. Menu Mises à jour > Créer / exporter la clé publique.
+2. Enregistrer Atelier-cle-publique.pem et conserver l'empreinte affichée.
+   Conserver précieusement (sauvegarde sécurisée hors FTP) la clé privée dans
+   %APPDATA%\AirvaultGarage\updates\publisher_private.pem.
+   Ne jamais remettre la clé privée aux collègues ni la copier sur le FTP.
+3. Sur chaque autre PC : menu Mises à jour > Importer la clé publique
+   officielle. Choisir le .pem remis directement par le responsable et
+   vérifier l'empreinte SHA-256 avec lui. Une seule fois par PC.
+   Pour une nouvelle clé, tous les postes doivent l'approuver à nouveau.
+
+ESSAI DE PUBLICATION 10.1.0 → 10.2.0
+------------------------------------
+1. Conserver l'Atelier.exe 10.1.0 en fonctionnement sur les PC de test.
+2. Dans le dossier des sources, lancer build_exe.bat. Au numéro de version
+   saisir 10.2.0 (valeur par défaut de cette archive). Le script génère dist\Atelier.exe et dist\Atelier.release.json.
+   Garder les deux fichiers ensemble ; ne pas écraser l'EXE 10.1.0.
+3. Sur le PC responsable qui exécute la 10.1.0 : Mises à jour > Publier une
+   nouvelle version. Choisir dist\Atelier.exe, saisir le message aux collègues,
+   confirmer. Le fichier est envoyé sur le FTP et relu pour vérifier son SHA-256.
+   Le sous-dossier updates/ contient l'EXE et l'annonce signée, séparément
+   des données. Publier chaque version avec un numéro supérieur.
+4. Dans les deux minutes environ (ou Mises à jour > Vérifier), chaque poste
+   avec la clé approuvée reçoit une alerte. Il accepte le téléchargement,
+   puis l'installation après vérification Ed25519 + SHA-256. Les refus sont
+   respectés, il peut vérifier à nouveau plus tard.
+5. Le logiciel Windows fermé est remplacé au même emplacement, l'ancien EXE
+   est enregistré sous Atelier.avant-mise-a-jour.exe et le nouveau redémarre.
+   La configuration %APPDATA%, stock.db, documents, PDF, thème, identité,
+   FTP et raccourci ne sont pas remplacés. Aucune ressaisie entreprise.
+   L'installateur restaure l'ancien EXE si le lancement du nouveau processus
+   échoue ; si la nouvelle application se lance mais rencontre un problème,
+   fermer Atelier, sauvegarder les données, puis remplacer Atelier.exe par
+   sa copie avant mise à jour (uniquement si le schéma SQLite reste compatible).
+   Restaurer une base ancienne écraserait les modifications récentes : ne pas
+   le faire sans isoler le poste et vérifier les sauvegardes.
+   L'utilisateur doit avoir les droits d'écriture sur son dossier programme.
+   Pas d'élévation automatique ni de contournement antivirus.
+   En mode Python non compilé, seul le téléchargement vérifié est proposé.
+   Les fichiers temporaires de téléchargement sont conservés dans le dossier
+   local updates/stage-* ; ils peuvent être supprimés une fois l'installation
+   terminée, sauf publisher_private.pem et trusted_public.pem.
+
+IMPORTANT : la signature détecte l'altération du fichier même sur FTP, mais
+ne chiffre pas les identifiants FTP : utiliser FTPS si disponible. La clé
+privée de publication doit rester inaccessible aux tiers. Les mises à jour
+ne sont proposées qu'aux postes configurés (FTP + clé approuvée) et lancés.
+Les mises à jour sont encore en bêta : valider sur deux PC et un FTP de test,
+sans données de production. Les tests de signature et d'installation sur
+faux EXE ont été faits sous Linux ; le verrouillage de l'EXE PyInstaller
+et le relancement Windows nécessitent une validation réelle.
+
+TESTS ET LIMITES
+----------------
+Testé sur base V9 fictive: rapprochement des plaques, conservation ID Garage
+et tâches, intégrité de base, API mobile et accès à /m/, devis/OR/facture,
+forfaits, commande et réceptions partielles, dépannages avec distance par
+compteurs, achats/justificatifs, prêt et contrôle chevauchement, règlements
+partiels/complets, agenda, migrations répétées. Navigation et formulaires testés
+dans Tkinter réel sous Linux. Test FTP simulé seulement : aucune connexion à
+votre serveur réel. Le raccourci Windows, la compilation .exe, l'APK sur
+Android et le FTP réel nécessitent une validation sur matériel.
+La synchronisation FTP existante n'a pas été remplacée par un serveur de base
+de données transactionnel. Ne testez pas les nouvelles migrations en production.
+Consultez LISEZ-MOI_V9_ARCHIVES.txt uniquement pour les informations historiques
+de la V9 (les anciens liens et titres de programme n'y sont plus actuels).

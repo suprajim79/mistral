@@ -1,0 +1,21 @@
+{
+ "name": "Stock Airvault",
+ "short_name": "Stock",
+ "start_url": "/m/",
+ "scope": "/m/",
+ "display": "standalone",
+ "background_color": "#f2f4f9",
+ "theme_color": "#2F6FED",
+ "icons": [
+  {
+   "src": "icon.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
